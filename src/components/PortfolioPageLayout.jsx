@@ -39,7 +39,7 @@ function DynamicIslandNav({ activePath }) {
 
   return (
     <div
-      className="fixed left-1/2 top-0 z-[100] flex h-[105px] w-[520px] max-w-[calc(100vw-16px)] -translate-x-1/2 justify-center pt-3"
+      className="pointer-events-none fixed left-1/2 top-0 z-[100] flex h-[105px] w-[520px] max-w-[calc(100vw-16px)] -translate-x-1/2 justify-center pt-3 lg:pointer-events-auto"
       onPointerEnter={(event) => {
         if (event.pointerType === "mouse") setExpanded(true);
       }}
@@ -62,7 +62,7 @@ function DynamicIslandNav({ activePath }) {
                 mass: 0.8,
               },
         }}
-        className={`relative flex h-[52px] max-w-full items-center justify-center overflow-hidden rounded-full border border-white/15 bg-[#101010]/95 shadow-[0_12px_45px_rgba(0,0,0,0.55)] backdrop-blur-2xl ${
+        className={`pointer-events-auto relative flex h-[52px] max-w-full items-center justify-center overflow-hidden rounded-full border border-white/15 bg-[#101010]/95 shadow-[0_12px_45px_rgba(0,0,0,0.55)] backdrop-blur-2xl ${
           expanded ? "w-fit gap-1 px-2" : "w-[68px] px-1"
         }`}
       >
@@ -281,8 +281,8 @@ export default function PortfolioPageLayout({
       <header className="relative z-10 mx-auto flex w-full max-w-[1440px] items-center justify-between gap-4 border-b border-white/10 px-5 py-5 sm:px-8 md:px-12 lg:px-[7vw]">
         <Link
           to="/"
-          className="group flex shrink-0 items-center gap-3"
           aria-label="Back to home"
+          className="group flex shrink-0 touch-manipulation items-center gap-3"
         >
           <span className="flex h-9 w-9 items-center justify-center border-2 border-yellow-400 text-sm font-black text-yellow-400 transition-colors group-hover:bg-yellow-400 group-hover:text-black">
             Y.
@@ -292,15 +292,6 @@ export default function PortfolioPageLayout({
             Yazid<span className="text-yellow-400">.</span> Nasution
           </span>
         </Link>
-
-        {/* LET'S TALK */}
-
-        {/* <Link
-          to="/contact"
-          className="shrink-0 border border-white/35 px-3 py-2 text-[9px] font-black uppercase tracking-[0.16em] transition-all hover:border-yellow-400 hover:bg-yellow-400 hover:text-black sm:px-4 sm:text-[10px]"
-        >
-          Let&apos;s talk <span className="ml-1 text-yellow-400">↗</span>
-        </Link> */}
       </header>
       {/* PAGE HERO */}
       <section className="relative z-10 mx-auto max-w-[1440px] px-5 pb-16 pt-16 sm:px-8 md:px-12 md:pb-20 md:pt-24 lg:px-[7vw]">

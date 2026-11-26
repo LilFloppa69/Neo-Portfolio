@@ -350,8 +350,11 @@ export default function Home() {
           HERO
       ================================================ */}
 
-      <section ref={heroSequenceRef} className="relative h-[220svh]">
-        <div className="sticky top-0 flex h-[100svh] flex-col overflow-hidden px-5 pb-5 pt-4 sm:px-8 sm:pb-10 sm:pt-6 md:px-12 lg:px-[7vw]">
+      <section
+        ref={heroSequenceRef}
+        className="relative h-[180svh] sm:h-[190svh] lg:h-[220svh]"
+      >
+        <div className="sticky top-0 flex h-[100svh] flex-col overflow-hidden px-4 pb-3 pt-3 sm:px-6 sm:pb-5 sm:pt-5 md:px-10 lg:px-12 lg:pb-10 lg:pt-6 xl:px-[7vw]">
           {/* BACKGROUND */}
 
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -405,69 +408,116 @@ export default function Home() {
               scale: heroMainScale,
               opacity: heroMainOpacity,
             }}
-            className="relative z-10 grid flex-1 origin-center items-center gap-6 py-5 sm:gap-10 sm:py-10 md:grid-cols-[1.25fr_0.75fr] md:gap-8 lg:py-10"
+            className="relative z-10 flex flex-1 origin-center items-center py-2 sm:py-4 lg:py-10"
           >
-            <motion.div className="relative z-10">
-              <motion.p
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.1, ease }}
-                className="mb-6 text-[11px] font-medium tracking-wide text-neutral-400 sm:text-xs"
-              >
-                A place for what I've been learning and building.
-              </motion.p>
+            <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(88px,0.42fr)] items-center gap-x-3 gap-y-3 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] sm:gap-x-5 sm:gap-y-0 lg:grid-cols-[1.25fr_0.75fr] lg:gap-x-8">
+              {/* NAME */}
+              <motion.div className="relative z-10 min-w-0">
+                <motion.p
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: 0.1, ease }}
+                  className="mb-3 text-[10px] font-medium tracking-wide text-neutral-400 sm:mb-4 sm:text-xs lg:mb-6"
+                >
+                  A place for what I've been learning and building.
+                </motion.p>
 
-              <motion.h1
-                initial="hidden"
-                animate="visible"
-                variants={{
-                  hidden: {},
-                  visible: {
-                    transition: {
-                      staggerChildren: 0.09,
-                      delayChildren: 0.14,
+                <motion.h1
+                  initial="hidden"
+                  animate="visible"
+                  variants={{
+                    hidden: {},
+                    visible: {
+                      transition: {
+                        staggerChildren: 0.09,
+                        delayChildren: 0.14,
+                      },
                     },
-                  },
-                }}
-                className="max-w-[1050px] text-[clamp(3.15rem,8.4vw,8.3rem)] font-semibold leading-[0.88] tracking-[-0.075em] text-[#F0EEE8]"
-              >
-                {["Yazid Chairy", "Syahputra", "Nasution."].map(
-                  (line, index) => (
-                    <motion.span
-                      key={line}
-                      variants={{
-                        hidden: {
-                          opacity: 0,
-                          y: 36,
-                        },
-                        visible: {
-                          opacity: 1,
-                          y: 0,
-                          transition: {
-                            duration: 0.7,
-                            ease,
+                  }}
+                  className="max-w-[1050px] text-[clamp(1.55rem,7vw,2.5rem)] font-semibold leading-[0.9] tracking-[-0.075em] text-[#F0EEE8] sm:text-[clamp(3rem,6vw,5rem)] lg:text-[clamp(3.15rem,8.4vw,8.3rem)]"
+                >
+                  {["Yazid Chairy", "Syahputra", "Nasution."].map(
+                    (line, index) => (
+                      <motion.span
+                        key={line}
+                        variants={{
+                          hidden: {
+                            opacity: 0,
+                            y: 36,
                           },
-                        },
-                      }}
-                      className={`block ${
-                        index === 1
-                          ? "mt-1 font-editorial text-[1.04em] italic font-normal tracking-[-0.055em]"
-                          : index === 2
-                            ? "mt-1 text-yellow-400"
-                            : ""
-                      }`}
-                    >
-                      {line}
-                    </motion.span>
-                  ),
-                )}
-              </motion.h1>
+                          visible: {
+                            opacity: 1,
+                            y: 0,
+                            transition: {
+                              duration: 0.7,
+                              ease,
+                            },
+                          },
+                        }}
+                        className={`block ${
+                          index === 1
+                            ? "mt-1 font-editorial text-[1.04em] italic font-normal tracking-[-0.055em]"
+                            : index === 2
+                              ? "mt-1 text-yellow-400"
+                              : ""
+                        }`}
+                      >
+                        {line}
+                      </motion.span>
+                    ),
+                  )}
+                </motion.h1>
+              </motion.div>
 
+              {/* PORTRAIT */}
+              <motion.div
+                style={{ y: heroImageY }}
+                initial={{
+                  opacity: 0,
+                  scale: 0.92,
+                  rotate: 3,
+                }}
+                animate={{
+                  opacity: 1,
+                  scale: 1,
+                  rotate: 0,
+                }}
+                transition={{ duration: 1, delay: 0.35, ease }}
+                className="group relative top-7 right-7 row-span-1 w-full max-w-[100px] justify-self-end self-center sm:row-span-2 sm:max-w-[210px] md:max-w-[260px] lg:mt-8 lg:max-w-[390px]"
+              >
+                <div className="absolute -right-3 -top-3 h-full w-full border border-yellow-400/70 sm:-right-5 sm:-top-5" />
+
+                <div className="relative aspect-[4/5] overflow-hidden border border-white/25 bg-neutral-900">
+                  <img
+                    src="/Images/profil.jpeg"
+                    alt="Portrait of Yazid Chairy Syahputra Nasution"
+                    className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
+                  />
+
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent p-3 pt-12 sm:p-5 sm:pt-20">
+                    <p className="text-[7px] font-black uppercase tracking-[0.18em] text-yellow-400 sm:text-[10px] sm:tracking-[0.24em]">
+                      Yep that's me
+                    </p>
+                  </div>
+                </div>
+
+                <div className="absolute -bottom-10 -left-5 hidden border border-white/20 bg-[#111] px-4 py-3 sm:block">
+                  <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-neutral-500">
+                    Currently based
+                  </p>
+
+                  <p className="mt-1 text-xs font-black uppercase tracking-wider">
+                    Medan, Indonesia
+                  </p>
+                </div>
+              </motion.div>
+
+              {/* DESCRIPTION + BUTTONS */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.65, delay: 0.75, ease }}
-                className="mt-8 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between"
+                className="col-span-2 mt-2 flex flex-col gap-6 sm:col-span-1 sm:mt-8 sm:flex-row sm:items-end sm:justify-between"
               >
                 <div>
                   <div>
@@ -483,66 +533,33 @@ export default function Home() {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={scrollToIntro}
-                  className="group inline-flex w-fit items-center gap-3 border-b-2 border-yellow-400 pb-2 text-[11px] font-black uppercase tracking-[0.2em] text-white transition-colors hover:text-yellow-400"
-                >
-                  Click to Explore
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-yellow-400 text-yellow-400 transition-transform group-hover:translate-y-1">
-                    ↓
-                  </span>
-                </button>
-              </motion.div>
-            </motion.div>
+                {/* BUTTONS - KEEP ORIGINAL */}
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3 lg:gap-4">
+                  {/* VIEW MY CV */}
+                  <a
+                    href="/Files/CV-Yazid Nasution.pdf"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group inline-flex h-9 items-center gap-2 bg-yellow-400 px-3 text-[9px] font-black uppercase tracking-[0.12em] text-black transition-all duration-300 hover:bg-yellow-300 sm:h-10 sm:gap-3 sm:px-4 sm:text-[10px] lg:px-5 lg:text-[11px] lg:tracking-[0.16em]"
+                  >
+                    View My CV
+                    <ArrowIcon className="h-4 w-4 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
+                  </a>
 
-            {/* PORTRAIT */}
-
-            <motion.div
-              style={{ y: heroImageY }}
-              initial={{
-                opacity: 0,
-                scale: 0.92,
-                rotate: 3,
-              }}
-              animate={{
-                opacity: 1,
-                scale: 1,
-                rotate: 0,
-              }}
-              transition={{ duration: 1, delay: 0.35, ease }}
-              className="group relative mx-auto w-full max-w-[220px] sm:max-w-[300px] md:ml-auto md:mr-0 md:mt-8 md:max-w-[390px]"
-            >
-              <div className="absolute -right-3 -top-3 h-full w-full border border-yellow-400/70 sm:-right-5 sm:-top-5" />
-
-              <div className="relative aspect-[4/5] overflow-hidden border border-white/25 bg-neutral-900">
-                {" "}
-                <img
-                  src="/Images/profil.jpeg"
-                  alt="Portrait of Yazid Chairy Syahputra Nasution"
-                  className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
-                />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent p-5 pt-20">
-                  <p className="text-[10px] font-black uppercase tracking-[0.24em] text-yellow-400">
-                    Yep that's me
-                  </p>
-
-                  <p className="mt-1 text-xl font-black uppercase tracking-tight">
-                    Yazid C. S. N.
-                  </p>
+                  {/* CLICK TO EXPLORE */}
+                  <button
+                    type="button"
+                    onClick={scrollToIntro}
+                    className="group inline-flex h-9 w-fit items-center gap-2 border-b-2 border-yellow-400 text-[9px] font-black uppercase tracking-[0.12em] text-white transition-colors hover:text-yellow-400 sm:h-10 sm:gap-3 sm:text-[10px] lg:text-[11px] lg:tracking-[0.2em]"
+                  >
+                    Click to Explore
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-yellow-400 text-yellow-400 transition-transform group-hover:translate-y-1">
+                      ↓
+                    </span>
+                  </button>
                 </div>
-              </div>
-
-              <div className="absolute -bottom-10 -left-5 hidden border border-white/20 bg-[#111] px-4 py-3 sm:block">
-                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-neutral-500">
-                  Currently based
-                </p>
-
-                <p className="mt-1 text-xs font-black uppercase tracking-wider">
-                  Medan, Indonesia
-                </p>
-              </div>
-            </motion.div>
+              </motion.div>
+            </div>
           </motion.div>
 
           {/* BOTTOM RAIL */}
@@ -553,15 +570,15 @@ export default function Home() {
               scale: heroBottomScale,
               opacity: heroBottomOpacity,
             }}
-            className="relative z-30 flex origin-bottom items-center justify-between border-t border-white/15 pt-4 text-[9px] font-bold uppercase tracking-[0.2em] text-neutral-500 sm:text-[10px]"
+            className="relative z-30 flex origin-bottom flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-white/15 pt-3 text-[8px] font-bold uppercase leading-4 tracking-[0.1em] text-neutral-500 sm:pt-4 sm:text-[10px] sm:tracking-[0.16em] lg:tracking-[0.2em]"
           >
             <span>Developer · Analyst · Designer</span>
-
             <span className="flex items-center gap-2">
               Hit the road dude <span className="text-yellow-400">↓</span>
             </span>
-
-            <span className="hidden sm:block">01 / 04</span>
+            <span className="ml-auto whitespace-nowrap text-[8px] sm:text-[10px]">
+              01 / 04
+            </span>{" "}
           </motion.div>
 
           {/* SIGNATURE */}
@@ -692,7 +709,7 @@ export default function Home() {
                       {area.description}
                     </p>
 
-                    <p className="mt-4 text-[10px] font-medium tracking-wide text-neutral-500">
+                    <p className="mt-4 flex flex-col gap-3 sm:mt-5 lg:mt-8 lg:flex-row lg:items-end lg:justify-between">
                       {area.tags.join("  ·  ")}
                     </p>
                   </div>
