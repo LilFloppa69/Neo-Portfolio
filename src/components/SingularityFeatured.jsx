@@ -30,6 +30,7 @@ export default function SingularityFeatured() {
           <span>C++ → JS port</span>
           <span>Powered by Unemployment</span>
           <span>Also Powered by Tung Tung Tung Sahur</span>
+          <span>Also Known as Black Bool, Lubang Ngawi</span>
         </div>
         <Link to="/singularity" className="singularity-featured-link">
           ENTER THE SIMULATION <b>↗</b>
