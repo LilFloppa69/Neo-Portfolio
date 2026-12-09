@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
 import PortfolioPageLayout, { Reveal } from "./components/PortfolioPageLayout";
+import SingularityFeatured from "./components/SingularityFeatured";
 
 const projects = [
   {
@@ -145,6 +146,10 @@ export default function Portfolio() {
         </p>
       </Reveal>
 
+      <Reveal>
+        <SingularityFeatured />
+      </Reveal>
+
       <div className="grid gap-5 lg:grid-cols-2">
         {projects.map((project, index) => (
           <Reveal
@@ -202,7 +207,7 @@ export default function Portfolio() {
                 </h2>
 
                 <p className="mt-3 max-w-xl text-sm leading-7 text-neutral-400">
-                  {project.desc}
+                  {project.description}
                 </p>
 
                 <div className="mt-6 flex flex-wrap gap-2">

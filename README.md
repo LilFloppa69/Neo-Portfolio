@@ -1,16 +1,31 @@
-# React + Vite
+# Yazid Nasution — Developer Portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 + Vite portfolio with a featured browser-native **Singularity** black-hole simulation.
 
-Currently, two official plugins are available:
+## Start locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+npm run dev
+```
 
-## React Compiler
+## Build for deployment
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+npm run build
+npm run preview
+```
 
-## Expanding the ESLint configuration
+## Singularity
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Open `/portfolio` and select the featured Singularity project, or navigate directly to `/singularity`.
+
+The simulation is implemented in JavaScript and WebGL 2, with GLSL ES 3.00 shaders. It does not require Raylib, Emscripten, or Three.js at runtime. The port includes Kerr timelike geodesics, adaptive RK4, capture and near-critical tests, tidal disruption and debris transfer, the procedural accretion disk, volumetric corona, disk photon tracing, independent planet lensing, bloom, telemetry, and the original keyboard/mouse interactions.
+
+See [`docs/SINGULARITY-PORTING-NOTES.md`](docs/SINGULARITY-PORTING-NOTES.md) for module mapping, control mapping, numerical notes, and testing instructions.
+
+## Physics smoke tests
+
+```bash
+npm run test:physics
+```

@@ -5,6 +5,7 @@ import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import Home from "./Home";
 import Identity from "./Identity";
 import Portfolio from "./Portfolio";
+import SingularityPage from "./singularity/SingularityPage";
 import Certificate from "./Certificate";
 import Contact from "./Contact";
 import "../src/components/RedirectingLoader.css";
@@ -95,6 +96,7 @@ function AnimatedRoutes() {
             <Route path="/" element={<Home />} />
             <Route path="/identity" element={<Identity />} />
             <Route path="/portfolio" element={<Portfolio />} />
+            <Route path="/singularity" element={<SingularityPage />} />
             <Route path="/certificate" element={<Certificate />} />
             <Route path="/contact" element={<Contact />} />
           </Routes>
