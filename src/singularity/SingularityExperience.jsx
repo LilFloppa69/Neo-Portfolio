@@ -62,6 +62,12 @@ function rayToOrbitPlane(canvas, camera, clientX, clientY) {
   return add(camera.position, scale(ray, distance));
 }
 
+function wrapAngleDelta(angle) {
+  if (angle > Math.PI) angle -= Math.PI * 2;
+  if (angle < -Math.PI) angle += Math.PI * 2;
+  return angle;
+}
+
 function makeTouchGesture(pointers) {
   const entries = Array.from(pointers.entries()).slice(0, 2);
 
@@ -72,12 +78,30 @@ function makeTouchGesture(pointers) {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
 
+  const distance = Math.max(Math.hypot(dx, dy), 1);
+
+  const centerX = (a.x + b.x) * 0.5;
+  const centerY = (a.y + b.y) * 0.5;
+
+  const angle = Math.atan2(dy, dx);
+
   return {
     pointerIds: [idA, idB],
-    lastDistance: Math.max(Math.hypot(dx, dy), 1),
-    lastCenterX: (a.x + b.x) * 0.5,
-    lastCenterY: (a.y + b.y) * 0.5,
-    lastAngle: Math.atan2(dy, dx),
+
+    // Initial gesture baseline
+    startDistance: distance,
+    startCenterX: centerX,
+    startCenterY: centerY,
+    startAngle: angle,
+
+    // Last frame
+    lastDistance: distance,
+    lastCenterX: centerX,
+    lastCenterY: centerY,
+    lastAngle: angle,
+
+    // null | zoom | rotate
+    mode: null,
   };
 }
 
@@ -496,47 +520,100 @@ export default function SingularityExperience() {
         const centerX = (a.x + b.x) * 0.5;
         const centerY = (a.y + b.y) * 0.5;
 
-        const centerDeltaX = centerX - gesture.lastCenterX;
-        const centerDeltaY = centerY - gesture.lastCenterY;
+        const currentAngle = Math.atan2(dy, dx);
 
-        let angleDelta = Math.atan2(dy, dx) - gesture.lastAngle;
+        // =====================================
+        // DETECT GESTURE MODE
+        // =====================================
 
-        // Prevent angle jumps at the PI boundary.
-        if (angleDelta > Math.PI) {
-          angleDelta -= Math.PI * 2;
-        }
+        const pinchChange =
+          Math.abs(currentDistance - gesture.startDistance) /
+          gesture.startDistance;
 
-        if (angleDelta < -Math.PI) {
-          angleDelta += Math.PI * 2;
+        const centerMovement = Math.hypot(
+          centerX - gesture.startCenterX,
+          centerY - gesture.startCenterY,
+        );
+
+        const twistMovement = Math.abs(
+          wrapAngleDelta(currentAngle - gesture.startAngle),
+        );
+
+        // Lock the gesture to ONE mode.
+        // Pinch always gets priority when distance changes enough.
+
+        if (!gesture.mode) {
+          if (pinchChange >= 0.035) {
+            gesture.mode = "zoom";
+          } else if (centerMovement >= 10 || twistMovement >= 0.06) {
+            gesture.mode = "rotate";
+          }
         }
 
         const camera = engine.camera;
 
-        // PINCH = ZOOM
-        const zoomFactor = gesture.lastDistance / currentDistance;
+        // =====================================
+        // MODE 1: PINCH ZOOM ONLY
+        // =====================================
 
-        const limits = getCameraDistanceLimits(engine.sim);
+        if (gesture.mode === "zoom") {
+          const zoomFactor = gesture.lastDistance / currentDistance;
 
-        camera.distance = clamp(
-          camera.distance * zoomFactor,
-          limits.minDistance,
-          limits.maxDistance,
-        );
+          const limits = getCameraDistanceLimits(engine.sim);
 
-        // TWO-FINGER PAN + TWIST = CAMERA ROTATION
-        camera.yaw -= centerDeltaX * 0.005;
-        camera.yaw -= angleDelta * 0.8;
+          camera.distance = clamp(
+            camera.distance * zoomFactor,
+            limits.minDistance,
+            limits.maxDistance,
+          );
 
-        camera.pitch = clamp(camera.pitch - centerDeltaY * 0.005, -1.5, 1.5);
+          // Update baseline.
+          gesture.lastDistance = currentDistance;
+          gesture.lastCenterX = centerX;
+          gesture.lastCenterY = centerY;
+          gesture.lastAngle = currentAngle;
 
-        cameraPosition(camera);
+          // IMPORTANT:
+          // Do not modify yaw or pitch during zoom.
+          cameraPosition(camera);
 
-        // Update gesture baseline.
-        gesture.lastDistance = currentDistance;
-        gesture.lastCenterX = centerX;
-        gesture.lastCenterY = centerY;
-        gesture.lastAngle = Math.atan2(dy, dx);
+          return;
+        }
 
+        // =====================================
+        // MODE 2: ROTATION ONLY
+        // =====================================
+
+        if (gesture.mode === "rotate") {
+          const centerDeltaX = centerX - gesture.lastCenterX;
+
+          const centerDeltaY = centerY - gesture.lastCenterY;
+
+          const angleDelta = wrapAngleDelta(currentAngle - gesture.lastAngle);
+
+          // Horizontal movement = yaw
+          camera.yaw -= centerDeltaX * 0.005;
+
+          // Vertical movement = pitch
+          camera.pitch = clamp(camera.pitch - centerDeltaY * 0.005, -1.5, 1.5);
+
+          // Two-finger twist = additional yaw rotation
+          camera.yaw -= angleDelta * 0.8;
+
+          // Update baseline.
+          gesture.lastDistance = currentDistance;
+          gesture.lastCenterX = centerX;
+          gesture.lastCenterY = centerY;
+          gesture.lastAngle = currentAngle;
+
+          // IMPORTANT:
+          // Do not modify distance during rotation.
+          cameraPosition(camera);
+
+          return;
+        }
+
+        // No gesture selected yet.
         return;
       }
 
