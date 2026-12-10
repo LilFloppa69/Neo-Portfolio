@@ -827,3 +827,242 @@
 .singularity-geodesic-readout b:first-child {
   margin-left: 0;
 }
+
+/* =========================================
+   MOBILE TOUCH CONTROLS
+========================================= */
+
+@media (max-width: 768px) {
+  /* Remove desktop mouse instructions on mobile */
+  .singularity-stage-bottom {
+    display: none !important;
+  }
+}
+
+/* =========================================
+   MOBILE CONTROL SUMMON BUTTON
+========================================= */
+
+.singularity-mobile-controls-toggle {
+  display: none;
+  position: absolute;
+  z-index: 45;
+
+  left: 50%;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  min-width: 125px;
+  padding: 11px 17px;
+
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 30px;
+
+  color: #f5e9c9;
+  background: rgba(12, 14, 20, 0.88);
+  backdrop-filter: blur(14px);
+
+  font:
+    700 9px ui-monospace,
+    monospace;
+  letter-spacing: 0.12em;
+
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.singularity-mobile-controls-toggle span {
+  font-size: 17px;
+  line-height: 1;
+}
+
+/* =========================================
+   MOBILE FULLSCREEN EXPERIENCE
+========================================= */
+
+.singularity-experience:fullscreen,
+.singularity-experience.is-mobile-pseudo-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+
+  width: 100vw;
+  height: 100dvh;
+  min-height: 0;
+
+  margin: 0;
+  overflow: hidden;
+
+  background: #08090e;
+}
+
+/* Hide normal page header and instructions */
+.singularity-experience:fullscreen .singularity-meta-row,
+.singularity-experience:fullscreen .singularity-instructions,
+.singularity-experience.is-mobile-pseudo-fullscreen .singularity-meta-row,
+.singularity-experience.is-mobile-pseudo-fullscreen .singularity-instructions {
+  display: none !important;
+}
+
+/* Make simulation fill the entire viewport */
+.singularity-experience:fullscreen .singularity-stage,
+.singularity-experience.is-mobile-pseudo-fullscreen .singularity-stage {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+
+  border: 0;
+  box-shadow: none;
+}
+
+/* Canvas fills fullscreen stage */
+.singularity-experience:fullscreen .singularity-canvas,
+.singularity-experience.is-mobile-pseudo-fullscreen .singularity-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+/* Hide desktop instructions */
+.singularity-experience:fullscreen .singularity-stage-bottom,
+.singularity-experience.is-mobile-pseudo-fullscreen .singularity-stage-bottom {
+  display: none !important;
+}
+
+/* Top navigation */
+.singularity-experience:fullscreen .singularity-stage-topline,
+.singularity-experience.is-mobile-pseudo-fullscreen .singularity-stage-topline {
+  z-index: 20;
+  padding-top: calc(12px + env(safe-area-inset-top));
+}
+
+/* Hide focus button because the bottom control button replaces it */
+.singularity-experience:fullscreen
+  .singularity-stage-actions
+  button:first-of-type,
+.singularity-experience.is-mobile-pseudo-fullscreen
+  .singularity-stage-actions
+  button:first-of-type {
+  display: none;
+}
+
+/* HUD */
+.singularity-experience:fullscreen .singularity-hud-left,
+.singularity-experience:fullscreen .singularity-hud-right,
+.singularity-experience.is-mobile-pseudo-fullscreen .singularity-hud-left,
+.singularity-experience.is-mobile-pseudo-fullscreen .singularity-hud-right {
+  z-index: 10;
+  top: calc(65px + env(safe-area-inset-top));
+}
+
+/* =========================================
+   CONTROL DRAWER
+========================================= */
+
+/* Hidden until summoned */
+.singularity-experience:fullscreen .singularity-dashboard,
+.singularity-experience.is-mobile-pseudo-fullscreen .singularity-dashboard {
+  display: none;
+
+  position: absolute;
+  z-index: 30;
+
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+
+  bottom: calc(65px + env(safe-area-inset-bottom));
+
+  max-height: min(70dvh, 620px);
+
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  scrollbar-width: thin;
+}
+
+/* Open drawer */
+.singularity-experience:fullscreen .singularity-dashboard.is-mobile-open,
+.singularity-experience.is-mobile-pseudo-fullscreen
+  .singularity-dashboard.is-mobile-open {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1.35fr)
+    minmax(190px, 0.65fr);
+
+  gap: 8px;
+}
+
+/* Glass-like panels */
+.singularity-experience:fullscreen .singularity-control-panel,
+.singularity-experience:fullscreen .singularity-data-panel,
+.singularity-experience.is-mobile-pseudo-fullscreen .singularity-control-panel,
+.singularity-experience.is-mobile-pseudo-fullscreen .singularity-data-panel {
+  padding: 13px;
+
+  background: rgba(10, 12, 18, 0.94);
+  backdrop-filter: blur(16px);
+
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.singularity-experience:fullscreen .singularity-panel-heading,
+.singularity-experience.is-mobile-pseudo-fullscreen .singularity-panel-heading {
+  margin-bottom: 12px;
+}
+
+.singularity-experience:fullscreen .singularity-panel-heading h3,
+.singularity-experience.is-mobile-pseudo-fullscreen
+  .singularity-panel-heading
+  h3 {
+  font-size: 19px;
+}
+
+/* Show summon button */
+.singularity-experience:fullscreen .singularity-mobile-controls-toggle,
+.singularity-experience.is-mobile-pseudo-fullscreen
+  .singularity-mobile-controls-toggle {
+  display: flex;
+}
+
+/* =========================================
+   LANDSCAPE FALLBACK
+========================================= */
+
+/*
+  Used when the browser does not support
+  screen.orientation.lock("landscape").
+*/
+
+@media (orientation: portrait) {
+  .singularity-experience:fullscreen.is-mobile-landscape-fallback,
+  .singularity-experience.is-mobile-pseudo-fullscreen.is-mobile-landscape-fallback {
+    top: 0;
+    left: 0;
+    right: auto;
+    bottom: auto;
+
+    width: 100dvh;
+    height: 100vw;
+    min-height: 100vw;
+
+    transform-origin: top left;
+    transform: translateX(100vw) rotate(90deg);
+  }
+}
+
+/* Small landscape screens */
+@media (max-width: 680px) {
+  .singularity-experience:fullscreen .singularity-dashboard.is-mobile-open,
+  .singularity-experience.is-mobile-pseudo-fullscreen
+    .singularity-dashboard.is-mobile-open {
+    grid-template-columns: 1fr;
+  }
+}

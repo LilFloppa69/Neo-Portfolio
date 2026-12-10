@@ -62,17 +62,59 @@ function rayToOrbitPlane(canvas, camera, clientX, clientY) {
   return add(camera.position, scale(ray, distance));
 }
 
+function makeTouchGesture(pointers) {
+  const entries = Array.from(pointers.entries()).slice(0, 2);
+
+  if (entries.length < 2) return null;
+
+  const [[idA, a], [idB, b]] = entries;
+
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+
+  return {
+    pointerIds: [idA, idB],
+    lastDistance: Math.max(Math.hypot(dx, dy), 1),
+    lastCenterX: (a.x + b.x) * 0.5,
+    lastCenterY: (a.y + b.y) * 0.5,
+    lastAngle: Math.atan2(dy, dx),
+  };
+}
+
+function getCameraDistanceLimits(sim) {
+  const diskSize = clamp(sim.diskSize ?? 1, 0.75, 4);
+
+  const inner = sim.getDiskInnerRadius();
+  const baseOuter = sim.getDiskOuterRadius();
+
+  const renderedOuter = inner + (baseOuter - inner) * diskSize;
+
+  return {
+    minDistance: Math.max(1.5, sim.getKerrHorizonWorldRadius() * 1.35),
+    maxDistance: Math.max(30, renderedOuter * 4.2),
+  };
+}
+
 function format(value, digits = 2) {
   return Number.isFinite(value) ? value.toFixed(digits) : "—";
 }
 
 export default function SingularityExperience() {
+  const experienceRef = useRef(null);
   const canvasRef = useRef(null);
   const stageRef = useRef(null);
   const controlsRef = useRef(null);
   const engineRef = useRef(null);
   const frameRef = useRef(0);
-  const inputRef = useRef({ cameraDrag: false, lastX: 0, lastY: 0 });
+  const inputRef = useRef({
+    cameraDrag: false,
+    lastX: 0,
+    lastY: 0,
+    touchPointers: new Map(),
+    touchGesture: null,
+    touchLaunchPointerId: null,
+    suppressTouchLaunch: false,
+  });
   const [engineReady, setEngineReady] = useState(false);
   const [error, setError] = useState("");
   const [stats, setStats] = useState({
@@ -106,6 +148,11 @@ export default function SingularityExperience() {
   const missionStartRef = useRef(null);
   const [missionComplete, setMissionComplete] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
+
+  const [mobileLandscapeFallback, setMobileLandscapeFallback] = useState(false);
+
+  const [mobilePseudoFullscreen, setMobilePseudoFullscreen] = useState(false);
 
   // ==========================================
   // QUASAR UNLOCK CONDITIONS
@@ -324,24 +371,91 @@ export default function SingularityExperience() {
   const onPointerDown = (event) => {
     const engine = engineRef.current;
     if (!engine) return;
-    canvasRef.current?.focus();
+
+    const canvas = canvasRef.current;
+    canvas?.focus();
+
+    // =====================================
+    // MOBILE: TOUCH INPUT
+    // =====================================
+
+    if (event.pointerType === "touch") {
+      event.preventDefault();
+
+      const input = inputRef.current;
+
+      try {
+        canvas?.setPointerCapture(event.pointerId);
+      } catch {}
+
+      input.touchPointers.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY,
+      });
+
+      // ONE FINGER = LAUNCH OBJECT
+      if (input.touchPointers.size === 1) {
+        input.suppressTouchLaunch = false;
+        input.touchGesture = null;
+        input.touchLaunchPointerId = event.pointerId;
+
+        const point = rayToOrbitPlane(
+          canvas,
+          engine.camera,
+          event.clientX,
+          event.clientY,
+        );
+
+        if (point) {
+          engine.sim.isDraggingToLaunch = true;
+          engine.sim.launchStart = point;
+          engine.sim.launchEnd = point;
+        }
+
+        return;
+      }
+
+      // TWO FINGERS = CAMERA GESTURE
+      if (input.touchPointers.size >= 2) {
+        engine.sim.isDraggingToLaunch = false;
+
+        input.suppressTouchLaunch = true;
+        input.touchLaunchPointerId = null;
+
+        if (input.touchPointers.size === 2) {
+          input.touchGesture = makeTouchGesture(input.touchPointers);
+        }
+      }
+
+      return;
+    }
+
+    // =====================================
+    // DESKTOP: MOUSE INPUT
+    // =====================================
+
     if (event.button === 2) {
       inputRef.current.cameraDrag = true;
       inputRef.current.lastX = event.clientX;
       inputRef.current.lastY = event.clientY;
-      canvasRef.current.setPointerCapture?.(event.pointerId);
-    } else if (event.button === 0) {
+
+      canvas?.setPointerCapture?.(event.pointerId);
+    }
+
+    if (event.button === 0) {
       const point = rayToOrbitPlane(
-        canvasRef.current,
+        canvas,
         engine.camera,
         event.clientX,
         event.clientY,
       );
+
       if (point) {
         engine.sim.isDraggingToLaunch = true;
         engine.sim.launchStart = point;
         engine.sim.launchEnd = point;
-        canvasRef.current.setPointerCapture?.(event.pointerId);
+
+        canvas?.setPointerCapture?.(event.pointerId);
       }
     }
   };
@@ -349,15 +463,125 @@ export default function SingularityExperience() {
   const onPointerMove = (event) => {
     const engine = engineRef.current;
     if (!engine) return;
-    if (inputRef.current.cameraDrag) {
-      const dx = event.clientX - inputRef.current.lastX;
-      const dy = event.clientY - inputRef.current.lastY;
-      inputRef.current.lastX = event.clientX;
-      inputRef.current.lastY = event.clientY;
+
+    // =====================================
+    // MOBILE: TWO-FINGER GESTURES
+    // =====================================
+
+    if (event.pointerType === "touch") {
+      const input = inputRef.current;
+
+      if (!input.touchPointers.has(event.pointerId)) return;
+
+      input.touchPointers.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY,
+      });
+
+      const gesture = input.touchGesture;
+
+      if (gesture) {
+        const [idA, idB] = gesture.pointerIds;
+
+        const a = input.touchPointers.get(idA);
+        const b = input.touchPointers.get(idB);
+
+        if (!a || !b) return;
+
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+
+        const currentDistance = Math.max(Math.hypot(dx, dy), 1);
+
+        const centerX = (a.x + b.x) * 0.5;
+        const centerY = (a.y + b.y) * 0.5;
+
+        const centerDeltaX = centerX - gesture.lastCenterX;
+        const centerDeltaY = centerY - gesture.lastCenterY;
+
+        let angleDelta = Math.atan2(dy, dx) - gesture.lastAngle;
+
+        // Prevent angle jumps at the PI boundary.
+        if (angleDelta > Math.PI) {
+          angleDelta -= Math.PI * 2;
+        }
+
+        if (angleDelta < -Math.PI) {
+          angleDelta += Math.PI * 2;
+        }
+
+        const camera = engine.camera;
+
+        // PINCH = ZOOM
+        const zoomFactor = gesture.lastDistance / currentDistance;
+
+        const limits = getCameraDistanceLimits(engine.sim);
+
+        camera.distance = clamp(
+          camera.distance * zoomFactor,
+          limits.minDistance,
+          limits.maxDistance,
+        );
+
+        // TWO-FINGER PAN + TWIST = CAMERA ROTATION
+        camera.yaw -= centerDeltaX * 0.005;
+        camera.yaw -= angleDelta * 0.8;
+
+        camera.pitch = clamp(camera.pitch - centerDeltaY * 0.005, -1.5, 1.5);
+
+        cameraPosition(camera);
+
+        // Update gesture baseline.
+        gesture.lastDistance = currentDistance;
+        gesture.lastCenterX = centerX;
+        gesture.lastCenterY = centerY;
+        gesture.lastAngle = Math.atan2(dy, dx);
+
+        return;
+      }
+
+      // ONE FINGER = UPDATE LAUNCH DIRECTION
+      if (
+        !input.suppressTouchLaunch &&
+        input.touchLaunchPointerId === event.pointerId &&
+        engine.sim.isDraggingToLaunch
+      ) {
+        const point = rayToOrbitPlane(
+          canvasRef.current,
+          engine.camera,
+          event.clientX,
+          event.clientY,
+        );
+
+        if (point) {
+          engine.sim.launchEnd = point;
+        }
+      }
+
+      return;
+    }
+
+    // =====================================
+    // DESKTOP: MOUSE CAMERA ROTATION
+    // =====================================
+
+    const input = inputRef.current;
+
+    if (input.cameraDrag) {
+      const dx = event.clientX - input.lastX;
+      const dy = event.clientY - input.lastY;
+
+      input.lastX = event.clientX;
+      input.lastY = event.clientY;
+
       engine.camera.yaw -= dx * 0.005;
+
       engine.camera.pitch = clamp(engine.camera.pitch - dy * 0.005, -1.5, 1.5);
+
       cameraPosition(engine.camera);
     }
+
+    // LEFT MOUSE = LAUNCH
     if (engine.sim.isDraggingToLaunch && event.buttons & 1) {
       const point = rayToOrbitPlane(
         canvasRef.current,
@@ -365,14 +589,77 @@ export default function SingularityExperience() {
         event.clientX,
         event.clientY,
       );
-      if (point) engine.sim.launchEnd = point;
+
+      if (point) {
+        engine.sim.launchEnd = point;
+      }
     }
   };
 
   const onPointerUp = (event) => {
     const engine = engineRef.current;
     if (!engine) return;
-    if (event.button === 2) inputRef.current.cameraDrag = false;
+
+    // =====================================
+    // MOBILE: FINISH TOUCH
+    // =====================================
+
+    if (event.pointerType === "touch") {
+      const input = inputRef.current;
+
+      const isSingleFingerLaunch =
+        input.touchPointers.size === 1 &&
+        !input.suppressTouchLaunch &&
+        input.touchLaunchPointerId === event.pointerId &&
+        engine.sim.isDraggingToLaunch;
+
+      if (isSingleFingerLaunch) {
+        const point = rayToOrbitPlane(
+          canvasRef.current,
+          engine.camera,
+          event.clientX,
+          event.clientY,
+        );
+
+        if (point) {
+          engine.sim.launchEnd = point;
+        }
+
+        engine.sim.launchBody(engine.sim.launchStart, engine.sim.launchEnd);
+
+        engine.sim.isDraggingToLaunch = false;
+      }
+
+      input.touchPointers.delete(event.pointerId);
+
+      if (input.touchPointers.size === 0) {
+        input.touchGesture = null;
+        input.touchLaunchPointerId = null;
+        input.suppressTouchLaunch = false;
+        engine.sim.isDraggingToLaunch = false;
+      } else {
+        // Never turn the remaining finger into an accidental launch.
+        input.suppressTouchLaunch = true;
+        input.touchLaunchPointerId = null;
+        engine.sim.isDraggingToLaunch = false;
+
+        input.touchGesture =
+          input.touchPointers.size >= 2
+            ? makeTouchGesture(input.touchPointers)
+            : null;
+      }
+
+      return;
+    }
+
+    // =====================================
+    // DESKTOP: FINISH MOUSE INPUT
+    // =====================================
+
+    if (event.button === 2) {
+      inputRef.current.cameraDrag = false;
+    }
+
     if (event.button === 0 && engine.sim.isDraggingToLaunch) {
       const point = rayToOrbitPlane(
         canvasRef.current,
@@ -380,10 +667,45 @@ export default function SingularityExperience() {
         event.clientX,
         event.clientY,
       );
-      if (point) engine.sim.launchEnd = point;
+
+      if (point) {
+        engine.sim.launchEnd = point;
+      }
+
       engine.sim.launchBody(engine.sim.launchStart, engine.sim.launchEnd);
+
       engine.sim.isDraggingToLaunch = false;
     }
+  };
+
+  const onPointerCancel = (event) => {
+    const engine = engineRef.current;
+    if (!engine) return;
+
+    if (event.pointerType === "touch") {
+      const input = inputRef.current;
+
+      input.touchPointers.delete(event.pointerId);
+
+      input.touchLaunchPointerId = null;
+      input.suppressTouchLaunch = true;
+
+      engine.sim.isDraggingToLaunch = false;
+
+      input.touchGesture =
+        input.touchPointers.size >= 2
+          ? makeTouchGesture(input.touchPointers)
+          : null;
+
+      if (input.touchPointers.size === 0) {
+        input.suppressTouchLaunch = false;
+      }
+
+      return;
+    }
+
+    inputRef.current.cameraDrag = false;
+    engine.sim.isDraggingToLaunch = false;
   };
 
   useEffect(() => {
@@ -391,40 +713,22 @@ export default function SingularityExperience() {
     if (!stage) return;
 
     const handleWheel = (event) => {
-      // Prevent browser page scrolling over the game window
       event.preventDefault();
 
       const engine = engineRef.current;
       if (!engine) return;
 
-      const sim = engine.sim;
-      const camera = engine.camera;
+      const { minDistance, maxDistance } = getCameraDistanceLimits(engine.sim);
 
-      // Get actual rendered disk radius
-      const diskSize = clamp(sim.diskSize ?? 1.0, 0.75, 4.0);
-
-      const diskInnerRadius = sim.getDiskInnerRadius();
-      const diskBaseOuterRadius = sim.getDiskOuterRadius();
-
-      const renderedDiskOuter =
-        diskInnerRadius + (diskBaseOuterRadius - diskInnerRadius) * diskSize;
-
-      // Camera limits
-      const minDistance = Math.max(1.5, sim.getKerrHorizonWorldRadius() * 1.35);
-
-      const maxDistance = Math.max(30, renderedDiskOuter * 4.2);
-
-      // Scroll down = zoom out
-      // Scroll up = zoom in
       const zoomFactor = Math.exp(event.deltaY * 0.001);
 
-      camera.distance = clamp(
-        camera.distance * zoomFactor,
+      engine.camera.distance = clamp(
+        engine.camera.distance * zoomFactor,
         minDistance,
         maxDistance,
       );
 
-      cameraPosition(camera);
+      cameraPosition(engine.camera);
     };
 
     stage.addEventListener("wheel", handleWheel, {
@@ -463,25 +767,127 @@ export default function SingularityExperience() {
       const b = sim.createNearCriticalBody(1.00001, [90, 210, 255, 255]);
       if (b.kerrValid) sim.bodies.push(b);
     });
+
   const toggleFullscreen = async () => {
-    const element = stageRef.current;
-    if (!element) return;
+    const isMobile = window.matchMedia("(max-width: 900px)").matches;
+
+    // Exit native fullscreen.
+    if (document.fullscreenElement) {
+      try {
+        await document.exitFullscreen();
+      } catch (err) {
+        console.warn("Unable to exit fullscreen.", err);
+      }
+      return;
+    }
+
+    // Exit CSS fullscreen fallback.
+    if (mobilePseudoFullscreen) {
+      setMobilePseudoFullscreen(false);
+      setIsFullscreen(false);
+      setMobileControlsOpen(false);
+      setMobileLandscapeFallback(false);
+      return;
+    }
+
+    // Mobile fullscreen uses the entire experience.
+    // Desktop fullscreen keeps the original stage-only behavior.
+    const target = isMobile ? experienceRef.current : stageRef.current;
+
+    if (!target) return;
+
     try {
-      if (!document.fullscreenElement) await element.requestFullscreen();
-      else await document.exitFullscreen();
+      if (typeof target.requestFullscreen !== "function") {
+        throw new Error("Fullscreen API unavailable.");
+      }
+
+      await target.requestFullscreen();
+
+      if (isMobile) {
+        const orientation = window.screen?.orientation;
+
+        if (typeof orientation?.lock === "function") {
+          try {
+            await orientation.lock("landscape");
+            setMobileLandscapeFallback(false);
+          } catch {
+            setMobileLandscapeFallback(true);
+          }
+        } else {
+          setMobileLandscapeFallback(true);
+        }
+      }
     } catch (err) {
-      console.warn("Fullscreen request was not accepted by the browser.", err);
+      if (isMobile) {
+        // Fallback for browsers without element fullscreen support.
+        setMobilePseudoFullscreen(true);
+        setIsFullscreen(true);
+        setMobileLandscapeFallback(true);
+      } else {
+        console.warn("Fullscreen request was not accepted.", err);
+      }
     }
   };
 
   useEffect(() => {
-    const update = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    const update = () => {
+      const active = Boolean(document.fullscreenElement);
+
+      if (active) {
+        setIsFullscreen(true);
+      } else if (!mobilePseudoFullscreen) {
+        setIsFullscreen(false);
+        setMobileControlsOpen(false);
+        setMobileLandscapeFallback(false);
+
+        try {
+          window.screen?.orientation?.unlock?.();
+        } catch {}
+      }
+    };
+
     document.addEventListener("fullscreenchange", update);
-    return () => document.removeEventListener("fullscreenchange", update);
-  }, []);
+
+    return () => {
+      document.removeEventListener("fullscreenchange", update);
+    };
+  }, [mobilePseudoFullscreen]);
+
+  useEffect(() => {
+    if (!mobilePseudoFullscreen) return undefined;
+
+    const previousOverflow = document.body.style.overflow;
+
+    document.body.style.overflow = "hidden";
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setMobilePseudoFullscreen(false);
+        setIsFullscreen(false);
+        setMobileControlsOpen(false);
+        setMobileLandscapeFallback(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [mobilePseudoFullscreen]);
 
   return (
-    <section className="singularity-experience">
+    <section
+      ref={experienceRef}
+      className={[
+        "singularity-experience",
+        mobileLandscapeFallback ? "is-mobile-landscape-fallback" : "",
+        mobilePseudoFullscreen ? "is-mobile-pseudo-fullscreen" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
       <div className="singularity-meta-row">
         <div className="singularity-live">
           <span className="singularity-live-dot" /> WEBGL 2 SIMULATION
@@ -504,7 +910,7 @@ export default function SingularityExperience() {
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
+          onPointerCancel={onPointerCancel}
         />
         <div className="singularity-stage-topline">
           <span>EVENT HORIZON / FIELD STUDY 01</span>
@@ -514,12 +920,19 @@ export default function SingularityExperience() {
             </span>
             <button
               type="button"
-              onClick={() =>
-                controlsRef.current?.scrollIntoView({
-                  behavior: "smooth",
-                  block: "center",
-                })
-              }
+              onClick={() => {
+                if (
+                  document.fullscreenElement === experienceRef.current ||
+                  mobilePseudoFullscreen
+                ) {
+                  setMobileControlsOpen(true);
+                } else {
+                  controlsRef.current?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "center",
+                  });
+                }
+              }}
             >
               FOCUS CONTROLS
             </button>
@@ -568,9 +981,27 @@ export default function SingularityExperience() {
           <span>RIGHT DRAG · ORBIT CAMERA</span>
           <span>SCROLL · ZOOM</span>
         </div>
+
+        <button
+          type="button"
+          className="singularity-mobile-controls-toggle"
+          aria-controls="singularity-dashboard"
+          aria-expanded={mobileControlsOpen}
+          onClick={() => setMobileControlsOpen((current) => !current)}
+        >
+          <span aria-hidden="true">{mobileControlsOpen ? "×" : "☷"}</span>
+
+          {mobileControlsOpen ? "CLOSE CONTROLS" : "CONTROLS"}
+        </button>
       </div>
 
-      <div className="singularity-dashboard" ref={controlsRef}>
+      <div
+        id="singularity-dashboard"
+        className={`singularity-dashboard ${
+          mobileControlsOpen ? "is-mobile-open" : ""
+        }`}
+        ref={controlsRef}
+      >
         <div className="singularity-control-panel">
           <div className="singularity-panel-heading">
             <div>
